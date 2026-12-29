@@ -32,15 +32,14 @@ interface CareersPageContent {
   contactHours?: string
 }
 
-export default function CareerClient({ pageContent, stats = [], logoUrl, logoAlt }: { pageContent?: CareersPageContent; stats?: { label: string; value: string }[]; logoUrl?: string; logoAlt?: string } = {}) {
+interface Job { id: number; title: string; type: string; location: string; experience: string; department: string }
+interface CareerValue { icon: string; title: string; desc: string }
+export default function CareerClient({ pageContent, stats = [], logoUrl, logoAlt, openings = [], values = [], jobsAvailable = true, privateUploads = false }: { pageContent?: CareersPageContent; stats?: { label: string; value: string }[]; logoUrl?: string; logoAlt?: string; openings?: Job[]; values?: CareerValue[]; jobsAvailable?: boolean; privateUploads?: boolean } = {}) {
   const pc = pageContent || {}
   const contactEmail = pc.contactEmail || ''
   const contactPhone = pc.contactPhone || ''
   const contactHours = pc.contactHours || ''
   const dark = false
-  const [mounted, setMounted] = useState(false)
-  const [openings, setOpenings] = useState<{ id: number; title: string; type: string; location: string; experience: string; department: string }[]>([])
-  const [values, setValues] = useState<{ icon: string; title: string; desc: string }[]>([])
   const [selected, setSelected] = useState<{ id: number; title: string; type: string; location: string; experience: string; department: string } | null>(null)
   const [form, setForm] = useState({ name: '', email: '', phone: '', position: '', experience: '', message: '', portfolio: null as File | null })
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
@@ -49,49 +48,13 @@ export default function CareerClient({ pageContent, stats = [], logoUrl, logoAlt
   const [fileName, setFileName] = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
 
-  // Dark mode removed — site is light-only for now.
-  useEffect(() => {
-    setMounted(true)
-    // Always start in the premium dark theme regardless of any previously saved preference.
-    
-    // Fetch from Strapi
-    const STRAPI = process.env.NEXT_PUBLIC_STRAPI_URL || 'http://localhost:1337'
-    
-    // Fetch job openings
-    fetch(`${STRAPI}/api/job-openings?sort=order:asc`, { cache: 'no-store' })
-      .then(r => r.json())
-      .then(json => {
-        const jobs = (json?.data ?? []).map((j: any) => ({
-          id: j.id,
-          title: j.title ?? '',
-          type: j.type ?? 'Full Time',
-          location: j.location ?? '',
-          experience: j.experience ?? '',
-          department: j.department ?? '',
-        }))
-        if (jobs.length > 0) setOpenings(jobs)
-      })
-      .catch(() => {})
-
-    // Fetch career values
-    fetch(`${STRAPI}/api/career-values?sort=order:asc`, { cache: 'no-store' })
-      .then(r => r.json())
-      .then(json => {
-        const vals = (json?.data ?? []).map((v: any) => ({
-          icon: v.icon ?? '⭐',
-          title: v.title ?? '',
-          desc: v.description ?? '',
-        }))
-        if (vals.length > 0) setValues(vals)
-      })
-      .catch(() => {})
-  }, [])
-
   const ch = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setForm(p => ({ ...p, [e.target.name]: e.target.value }))
 
   const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (file) {
+      if (!/\.pdf$/i.test(file.name) || file.size > 3 * 1024 * 1024) { setErr('Choose a PDF under 3 MB.'); e.target.value = ''; setFileName(''); setForm(p => ({ ...p, portfolio: null })); return }
+      setErr('')
       setForm(p => ({ ...p, portfolio: file }))
       setFileName(file.name)
     }
@@ -132,12 +95,11 @@ export default function CareerClient({ pageContent, stats = [], logoUrl, logoAlt
       setSelected(null)
     } catch (error) {
       console.error('Application submit error:', error)
-      setErr('Something went wrong submitting your application. Please try again.')
+      setErr(error instanceof Error ? error.message : 'We could not submit your application. Please try again.')
       setStatus('idle')
     }
   }
 
-  if (!mounted) return null
 
   const t = {
     bg: dark ? '#111315' : '#FAF7F1',
@@ -215,7 +177,7 @@ export default function CareerClient({ pageContent, stats = [], logoUrl, logoAlt
 
         {/* HERO */}
         <section style={{ position: 'relative', height: '85vh', minHeight: 560, overflow: 'hidden' }}>
-          {pc.heroImage && <img src={pc.heroImage} alt="Careers" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />}
+          {pc.heroImage && <img src={pc.heroImage} onError={e => { if (!e.currentTarget.src.endsWith('/projects/building-night.jpg')) e.currentTarget.src = '/projects/building-night.jpg' }} alt="Careers" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />}
           <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(15,12,10,.92) 0%, rgba(15,12,10,.45) 55%, rgba(15,12,10,.3) 100%)' }} />
           <div className="pad" style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', padding: '0 72px 100px', animation: 'fadeUp 1s ease .1s both' }}>
             <p style={{ fontSize: 11, letterSpacing: '.22em', textTransform: 'uppercase', color: GOLD, marginBottom: 20, fontWeight: 600 }}>{pc.heroLabel}</p>
@@ -237,7 +199,7 @@ export default function CareerClient({ pageContent, stats = [], logoUrl, logoAlt
         </section>
 
         {/* WHY JOIN US */}
-        <section className="pad" style={{ padding: '96px 72px', borderBottom: `1px solid ${t.border}` }}>
+        {(values.length > 0) && (<section className="pad" style={{ padding: '96px 72px', borderBottom: `1px solid ${t.border}` }}>
           <FadeIn>
             <p style={{ fontSize: 11, letterSpacing: '.2em', textTransform: 'uppercase', color: GOLD, marginBottom: 12, fontWeight: 600 }}>— Why Join Us —</p>
             <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 'clamp(2rem,3.5vw,3rem)', fontWeight: 400, color: t.ink, marginBottom: 52, lineHeight: 1.1 }}>A place where great design lives</h2>
@@ -253,12 +215,12 @@ export default function CareerClient({ pageContent, stats = [], logoUrl, logoAlt
               </FadeIn>
             ))}
           </div>
-        </section>
+        </section>)}
 
 
 
         {/* STATS */}
-        <div style={{ background: t.subtle, padding: '56px 72px' }}>
+        {stats.length > 0 && (<div style={{ background: t.subtle, padding: '56px 72px' }}>
           <div style={{ display: 'flex', justifyContent: 'center', gap: 80, flexWrap: 'wrap', maxWidth: 800, margin: '0 auto' }}>
             {stats.map((s, i) => (
               <div key={i} style={{ textAlign: 'center' }}>
@@ -267,7 +229,7 @@ export default function CareerClient({ pageContent, stats = [], logoUrl, logoAlt
               </div>
             ))}
           </div>
-        </div>
+        </div>)}
 
         {/* JOB OPENINGS */}
         <section id="openings" className="pad" style={{ padding: '96px 72px', background: t.subtle, borderBottom: `1px solid ${t.border}` }}>
@@ -276,6 +238,7 @@ export default function CareerClient({ pageContent, stats = [], logoUrl, logoAlt
             <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 'clamp(2rem,3.5vw,3rem)', fontWeight: 400, color: t.ink, marginBottom: 52, lineHeight: 1.1 }}>Open Positions</h2>
           </FadeIn>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            {openings.length === 0 && <p style={{ fontSize: 15, color: t.muted }}>{jobsAvailable ? 'No positions are currently published.' : 'Job listings are temporarily unavailable. Please check back shortly.'}</p>}
             {openings.map((job, i) => (
               <FadeIn key={job.id} delay={i * 0.06}>
                 <div className={`job-card${selected?.id === job.id ? ' selected' : ''}`} style={{ borderColor: selected?.id === job.id ? GOLD : t.border, background: t.surface, padding: '14px 20px' }} onClick={() => applyFor(job)}>
@@ -383,18 +346,18 @@ export default function CareerClient({ pageContent, stats = [], logoUrl, logoAlt
                         <textarea name="message" value={form.message} onChange={ch} placeholder="Tell us about your experience, skills, and why you want to join The Prospective Interiors..." required rows={5} onFocus={() => setFoc('message')} onBlur={() => setFoc(null)} style={{ ...inp, resize: 'vertical', minHeight: 120, borderBottomColor: foc === 'message' ? GOLD : t.border }} />
                       </div>
 
-                      {/* Portfolio Upload */}
-                      <div>
+                      {/* Portfolio Upload — enabled only after private storage is configured */}
+                      {privateUploads && <div>
                         <label style={{ fontSize: 10, letterSpacing: '.16em', textTransform: 'uppercase', color: GOLD, display: 'block', marginBottom: 10, fontWeight: 700 }}>Portfolio / Resume</label>
-                        <input ref={fileRef} type="file" accept=".pdf,.doc,.docx,.zip,.jpg,.png" onChange={handleFile} style={{ display: 'none' }} />
+                        <input ref={fileRef} type="file" accept=".pdf,application/pdf" onChange={handleFile} style={{ display: 'none' }} />
                         <button type="button" className="upload-btn" style={{ borderColor: fileName ? GOLD : t.border, color: fileName ? GOLD : t.muted }} onClick={() => fileRef.current?.click()}>
                           <span style={{ fontSize: 18 }}>{fileName ? '📎' : '⬆️'}</span>
                           <span>{fileName || 'Upload Portfolio / Resume'}</span>
                         </button>
-                        <p style={{ fontSize: 12, color: t.muted, marginTop: 8 }}>PDF, DOC, ZIP, JPG accepted · Max 10MB</p>
-                      </div>
+                        <p style={{ fontSize: 12, color: t.muted, marginTop: 8 }}>PDF only · Max 3 MB</p>
+                      </div>}
 
-                      {err && <p style={{ fontSize: 13, color: '#c45a3a', fontWeight: 600 }}>{err}</p>}
+                      {err && <p role="alert" style={{ fontSize: 13, color: '#c45a3a', fontWeight: 600 }}>{err}</p>}
 
                       <button type="submit" className="submit-btn" disabled={status === 'loading'}>
                         {status === 'loading' ? 'Submitting...' : 'Submit Application →'}
@@ -460,8 +423,7 @@ export default function CareerClient({ pageContent, stats = [], logoUrl, logoAlt
             <div>
               <div style={{ fontSize: 10, letterSpacing: '.18em', textTransform: 'uppercase', color: 'rgba(255,255,255,.3)', marginBottom: 18, fontWeight: 700 }}>Connect</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 20 }}>
-                <a href="mailto:info@prospectiveinteriors.com" className="ft-link">info@prospectiveinteriors.com</a>
-                <a href="tel:+919876543210" className="ft-link">+91 98765 43210</a>
+                <Link href="/contact" className="ft-link">Contact our studio</Link>
               </div>
               <div style={{ display: 'flex', gap: 10 }}>
                 {['Instagram', 'Pinterest'].map(s => (

@@ -1,47 +1,19 @@
 import ContactClient from './contactclient'
 import { getSiteSettings } from '../../../lib/site-settings'
-
-export const metadata = {
-  title: 'Contact — The Prospective Interiors',
-  description: 'Get in touch with The Prospective Interiors. Have a project in mind? Let\'s talk.',
-}
-
-export const revalidate = 60
+import { cmsGet, first, text, mediaUrl, FALLBACK_HERO } from '../../../lib/cms'
+export const metadata = { title: 'Contact — The Prospective Interiors', description: 'Get in touch with The Prospective Interiors.' }
 export const dynamic = 'force-dynamic'
-
 export default async function ContactPage() {
-  const STRAPI = process.env.STRAPI_INTERNAL_URL || process.env.NEXT_PUBLIC_STRAPI_URL || 'http://localhost:1337'
-  const STRAPI_PUBLIC = process.env.NEXT_PUBLIC_STRAPI_URL || 'http://localhost:1337'
-  const TOKEN = process.env.STRAPI_API_TOKEN || ''
-  const headers = { Authorization: `Bearer ${TOKEN}` }
-
-  const getImgUrl = (media: any) => {
-    const m = Array.isArray(media) ? media[0] : media
-    const url = m?.url ?? m?.data?.attributes?.url ?? ''
-    return url.startsWith('http') ? url : url ? `${STRAPI_PUBLIC}${url}` : ''
+  const [page, settings] = await Promise.all([cmsGet('/api/contact-pages?populate[0]=heroImage&populate[1]=studioImage'), getSiteSettings()])
+  const data = first(page)
+  const pageContent = {
+    heroLabel: text(data.heroLabel, 'Get in touch'), heroHeading: text(data.heroHeading, 'Let’s talk about your space.'),
+    heroImage: mediaUrl(data.heroImage) || FALLBACK_HERO,
+    phone: text(data.phone), email: text(data.email), whatsappNumber: text(data.whatsappNumber).replace(/\D/g, ''),
+    studioLabel: text(data.studioLabel, 'Our studio'), studioHeading: text(data.studioHeading, 'The Prospective Interiors'),
+    studioText: text(data.studioText, 'Interior design and architecture, Pune, India.'),
+    studioAddress: text(data.studioAddress), studioHours: text(data.studioHours),
+    studioImage: mediaUrl(data.studioImage), studioImageCaption: text(data.studioImageCaption),
   }
-
-  let pageContent: Record<string, any> = {}
-
-  try {
-    const res = await fetch(
-      `${STRAPI}/api/contact-pages?populate[0]=heroImage&populate[1]=studioImage`,
-      { headers, next: { revalidate: 60 } }
-    )
-    if (res.ok) {
-      const json = await res.json()
-      const data = json?.data?.[0] ?? {}
-      pageContent = {
-        ...data,
-        heroImage: getImgUrl(data.heroImage),
-        studioImage: getImgUrl(data.studioImage),
-      }
-    }
-  } catch (error) {
-    console.error('Contact page content fetch error (using fallback text):', error)
-  }
-
-  const siteSettings = await getSiteSettings()
-
-  return <ContactClient pageContent={pageContent} logoUrl={siteSettings.logoUrl} logoAlt={siteSettings.logoAlt} />
+  return <ContactClient pageContent={pageContent} {...settings} />
 }

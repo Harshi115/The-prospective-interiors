@@ -53,7 +53,6 @@ export default function ContactClient({ pageContent, logoUrl, logoAlt }: { pageC
   const studioImageCaption = pc.studioImageCaption || ''
 
   const dark = false
-  const [mounted, setMounted] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [form, setForm] = useState({ name: '', email: '', phone: '', projectType: '', message: '' })
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
@@ -61,11 +60,6 @@ export default function ContactClient({ pageContent, logoUrl, logoAlt }: { pageC
   const [foc, setFoc] = useState<string | null>(null)
 
   // Dark mode removed — site is light-only for now.
-  useEffect(() => {
-    setMounted(true)
-    // Always start in the premium dark theme regardless of any previously saved preference.
-  }, [])
-
   const ch = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setForm(p => ({ ...p, [e.target.name]: e.target.value }))
 
   async function submit(e: React.FormEvent) {
@@ -81,13 +75,16 @@ export default function ContactClient({ pageContent, logoUrl, logoAlt }: { pageC
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form),
       })
-      if (!res.ok) throw new Error('Failed to submit')
-    } catch {}
-    setStatus('success')
-    setForm({ name: '', email: '', phone: '', projectType: '', message: '' })
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok || json.success !== true) throw new Error(json.error || 'We could not save your enquiry. Please try again.')
+      setStatus('success')
+      setForm({ name: '', email: '', phone: '', projectType: '', message: '' })
+    } catch (error) {
+      setErr(error instanceof Error ? error.message : 'We could not save your enquiry. Please try again.')
+      setStatus('idle')
+    }
   }
 
-  if (!mounted) return null
 
   const t = {
     bg: dark ? '#111315' : '#FAF7F1',
@@ -188,7 +185,7 @@ export default function ContactClient({ pageContent, logoUrl, logoAlt }: { pageC
 
         {/* HERO */}
         <section style={{ position: 'relative', height: '62vh', minHeight: 460, maxHeight: 680, overflow: 'hidden', background: DARK }}>
-          {heroImgSrc && <img src={heroImgSrc} alt="The Prospective Interiors Studio" className="hero-img" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 35%' }} />}
+          {heroImgSrc && <img src={heroImgSrc} onError={e => { if (!e.currentTarget.src.endsWith('/projects/building-night.jpg')) e.currentTarget.src = '/projects/building-night.jpg' }} alt="The Prospective Interiors Studio" className="hero-img" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 35%' }} />}
           <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(15,12,10,.2) 0%, rgba(15,12,10,.12) 40%, rgba(15,12,10,.55) 78%, rgba(15,12,10,.9) 100%)' }} />
           <div className="pad" style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', padding: '0 72px 64px', animation: 'fadeUp 1s ease .1s both' }}>
             <p style={{ fontSize: 11, letterSpacing: '.22em', textTransform: 'uppercase', color: GOLD, marginBottom: 18, fontWeight: 600 }}>{heroLabel}</p>
@@ -296,7 +293,7 @@ export default function ContactClient({ pageContent, logoUrl, logoAlt }: { pageC
                         <textarea name="message" value={form.message} onChange={ch} placeholder="Share your space, timeline, budget range and any ideas you already have..." required rows={5} onFocus={() => setFoc('message')} onBlur={() => setFoc(null)} style={{ ...inp, borderBottomColor: foc === 'message' ? GOLD : t.border, resize: 'vertical', fontFamily: "'Inter', sans-serif" }} />
                       </div>
 
-                      {err && <p style={{ fontSize: 13, color: '#c45a3a', fontWeight: 600 }}>{err}</p>}
+                      {err && <p role="alert" style={{ fontSize: 13, color: '#c45a3a', fontWeight: 600 }}>{err}</p>}
 
                       <button type="submit" className="submit-btn" disabled={status === 'loading'}>
                         {status === 'loading' ? 'Sending...' : 'Send Enquiry →'}

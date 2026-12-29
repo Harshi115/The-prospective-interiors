@@ -30,17 +30,11 @@ function FadeIn({ children, delay = 0, style = {} }: { children: React.ReactNode
 
 export default function HomeClient({ data }: { data: HomeData }) {
   const dark = false
-  const [mounted, setMounted] = useState(false)
   const [counts, setCounts] = useState<Record<string, number>>({})
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const countsRef = useRef(false)
 
   // Dark mode removed — site is light-only for now.
-
-  useEffect(() => {
-    setMounted(true)
-    
-  }, [])
 
   // Counter animation for stats
   const startCounters = () => {
@@ -80,7 +74,6 @@ export default function HomeClient({ data }: { data: HomeData }) {
     return () => clearInterval(timer)
   }, [heroImages.length])
 
-  if (!mounted) return null
 
   const t = {
     bg: dark ? '#111315' : '#FAF7F1',
@@ -204,7 +197,7 @@ export default function HomeClient({ data }: { data: HomeData }) {
         <section style={{ position: 'relative', height: '100vh', minHeight: 720, overflow: 'hidden' }}>
           {heroImages.length > 0
             ? heroImages.map((img, i) => (
-                <img key={img + i} src={img} alt="Hero" style={{
+                <img key={img + i} src={img} alt="Interior and architecture" onError={e => { if (!e.currentTarget.src.endsWith('/projects/building-night.jpg')) e.currentTarget.src = '/projects/building-night.jpg' }} style={{
                   position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center',
                   opacity: i === heroSlide ? 1 : 0,
                   transform: i === heroSlide ? 'scale(1.09)' : 'scale(1)',
@@ -311,7 +304,7 @@ export default function HomeClient({ data }: { data: HomeData }) {
 
         
 {/* STATS + CLIENT VOICE */}
-        <section className="pad" ref={statsRef} style={{ padding: '0', borderBottom: `1px solid ${t.border}`, background: t.subtle }}>
+        {(data.stats.length > 0 || data.testimonialQuote || data.testimonialImage) && <section className="pad" ref={statsRef} style={{ padding: '0', borderBottom: `1px solid ${t.border}`, background: t.subtle }}>
           <div className="stats-combo" style={{ display: 'grid', gridTemplateColumns: '0.85fr 1.15fr', minHeight: 440 }}>
             <div style={{ position: 'relative', overflow: 'hidden' }}>
               {data.testimonialImage && <img src={data.testimonialImage} alt="A recent project" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', transition: 'transform .8s ease' }}
@@ -341,11 +334,11 @@ export default function HomeClient({ data }: { data: HomeData }) {
               </FadeIn>
             </div>
           </div>
-        </section>
+        </section>}
 
         
 {/* DESIGN JOURNEY */}
-        <section className="pad" style={{ padding: '120px 72px', borderBottom: `1px solid ${t.border}`, background: t.subtle }}>
+        {(data.journeySteps?.length || 0) > 0 && <section className="pad" style={{ padding: '120px 72px', borderBottom: `1px solid ${t.border}`, background: t.subtle }}>
           <FadeIn>
             <div style={{ maxWidth: 580, margin: '0 auto 80px' }}>
               <p style={{ fontSize: 11, letterSpacing: '.22em', textTransform: 'uppercase', color: GOLD, marginBottom: 14, fontWeight: 600 }}>{data.journeyLabel}</p>
@@ -390,12 +383,12 @@ export default function HomeClient({ data }: { data: HomeData }) {
               })()}
             </div>
           </div>
-        </section>
+        </section>}
 
 
         
 {/* GALLERY */}
-        <section className="pad" style={{ padding: '100px 72px', borderBottom: `1px solid ${t.border}` }}>
+        {galleryImages.length > 0 && <section className="pad" style={{ padding: '100px 72px', borderBottom: `1px solid ${t.border}` }}>
           <FadeIn>
             <div style={{ textAlign: 'center', maxWidth: 560, margin: '0 auto 56px' }}>
               <p style={{ fontSize: 11, letterSpacing: '.22em', textTransform: 'uppercase', color: GOLD, marginBottom: 12, fontWeight: 600 }}>— Our Portfolio —</p>
@@ -412,7 +405,7 @@ export default function HomeClient({ data }: { data: HomeData }) {
               </FadeIn>
             ))}
           </div>
-        </section>
+        </section>}
 
         
 {/* CTA BANNER */}
@@ -464,8 +457,7 @@ export default function HomeClient({ data }: { data: HomeData }) {
             <div>
               <div style={{ fontSize: 10, letterSpacing: '.18em', textTransform: 'uppercase', color: 'rgba(255,255,255,.3)', marginBottom: 18, fontWeight: 700 }}>Connect</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 20 }}>
-                <a href="mailto:info@prospectiveinteriors.com" className="ft-link">info@prospectiveinteriors.com</a>
-                <a href="tel:+919876543210" className="ft-link">+91 98765 43210</a>
+                <Link href="/contact" className="ft-link">Contact our studio</Link>
               </div>
               <div style={{ display: 'flex', gap: 10 }}>
                 {['Instagram', 'Pinterest'].map(s => (

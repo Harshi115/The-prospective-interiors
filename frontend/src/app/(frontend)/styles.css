@@ -720,3 +720,6 @@ body {
   object-fit: cover;
   border-radius: 16px;
 }
+/* Respect reduced-motion preferences and keep keyboard focus clearly visible. */
+:focus-visible { outline: 3px solid #9a784c; outline-offset: 4px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
