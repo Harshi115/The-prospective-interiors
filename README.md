@@ -41,7 +41,9 @@ The frontend runs on port 3000 and Strapi on port 1337 by default. Configure the
 - Resume uploads are disabled by default. Enable `CAREERS_PRIVATE_UPLOADS_ENABLED` only after verifying that uploads are stored privately with restricted access.
 - The inquiry form retains the selected project type in its message until the CMS project-type enumeration can be migrated.
 
-The previous frontend URL was [the-prospective-interiors.vercel.app](https://the-prospective-interiors.vercel.app). Its availability depends on the Vercel project and domain configuration.
+**Production frontend:** [the-prospective-interiors-ip71.vercel.app](https://the-prospective-interiors-ip71.vercel.app/).
+
+The Next.js frontend is deployed. Live portfolio content and form delivery depend on the configured Strapi service; verify the CMS connection and content before considering the site fully operational.
 
 ## Testing
 
