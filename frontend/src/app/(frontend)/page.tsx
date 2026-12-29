@@ -1,4 +1,5 @@
 import HomeClient from './homeclient'
+import { designStudies } from '../../lib/design-studies'
 import { getSiteSettings } from '../../lib/site-settings'
 import { cmsGet, first, records, text, mediaUrl, mediaUrls, mapProject, FALLBACK_HERO, FALLBACK_DETAIL } from '../../lib/cms'
 
@@ -23,6 +24,8 @@ export default async function HomePage() {
   const page = first(pages)
   const all = records(projects).map(mapProject)
   const selected = records(featured).map(mapProject)
+  const preview = !projects.available && !featured.available
+  const portfolio = preview ? designStudies : selected.length ? selected : all.slice(0, 3)
   // Honor the CMS hero gallery first; only use existing bundled photography as a safe general fallback.
   const cmsHero = mediaUrls(page.heroImages)
   const projectHero = all.map(p => p.heroImage).filter(Boolean)
@@ -46,7 +49,8 @@ export default async function HomePage() {
     stats: records(stats).map(s => ({ label: text(s.label), value: text(s.value ?? s.valur) })).filter(s => s.label && s.value),
     services: records(services).map(s => ({ id: String(s.id), title: text(s.title), description: text(s.description) })),
     team: records(team).map(m => ({ id: String(m.id), name: text(m.name), role: text(m.role), bio: text(m.bio), photo: mediaUrl(m.photo) })),
-    projects: selected.length ? selected : all.slice(0, 3),
+    projects: portfolio,
+    portfolioPreview: preview,
     gallery: records(galleries).map(g => ({ src: mediaUrl(g.image) })).filter(g => g.src),
   }} />
 }

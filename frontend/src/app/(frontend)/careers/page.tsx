@@ -21,5 +21,5 @@ export default async function CareersPage() {
     stats={records(stats).map(s => ({ label: text(s.label), value: text(s.value) }))}
     openings={records(jobs).map(j => ({ id: Number(j.id), title: text(j.title), type: text(j.type), location: text(j.location), experience: text(j.experience), department: text(j.department) })).filter(j => j.title)}
     values={records(values).map(v => ({ icon: text(v.icon, '✦'), title: text(v.title), desc: text(v.description) }))}
-    jobsAvailable={jobs.available} privateUploads={process.env.CAREERS_PRIVATE_UPLOADS_ENABLED === 'true'} />
+    jobsAvailable={jobs.available} acceptingApplications={page.available && jobs.available} privateUploads={process.env.CAREERS_PRIVATE_UPLOADS_ENABLED === 'true'} />
 }

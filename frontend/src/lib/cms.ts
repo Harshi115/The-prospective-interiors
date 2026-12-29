@@ -1,5 +1,10 @@
 // Server-side CMS access. Do not import this module into a client component.
+// Production is a portfolio preview until a persistent CMS is explicitly configured.
+export function demoMode(): boolean {
+  return process.env.CMS_MODE === 'demo' || (process.env.NODE_ENV === 'production' && process.env.CMS_MODE !== 'live')
+}
 export function serverCmsUrl(): string {
+  if (demoMode()) return ''
   const raw = process.env.STRAPI_INTERNAL_URL || process.env.NEXT_PUBLIC_STRAPI_URL ||
     (process.env.NODE_ENV !== 'production' ? 'http://localhost:1337' : '')
   try {
