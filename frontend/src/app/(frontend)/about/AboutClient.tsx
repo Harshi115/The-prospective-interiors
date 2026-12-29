@@ -71,7 +71,6 @@ export default function AboutClient({ services, stats, values, pageContent, faqs
   const pc = pageContent || {}
   const faqList = faqs || []
   const dark = false
-  const [mounted, setMounted] = useState(false)
   const [, setScrolled] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [activeVal, setActiveVal] = useState(0)
@@ -80,17 +79,13 @@ export default function AboutClient({ services, stats, values, pageContent, faqs
   const valTimer = useRef<ReturnType<typeof setInterval> | null>(null)
 
   // Dark mode removed — site is light-only for now.
-  useEffect(() => {
-    setMounted(true)
-    // Always start in the premium dark theme regardless of any previously saved preference.
-  }, [])
   useEffect(() => { const fn = () => setScrolled(window.scrollY > 60); window.addEventListener('scroll', fn, { passive: true }); return () => window.removeEventListener('scroll', fn) }, [])
   useEffect(() => {
+    if (values.length < 2) return
     valTimer.current = setInterval(() => setActiveVal(v => (v + 1) % values.length), 3500)
     return () => { if (valTimer.current) clearInterval(valTimer.current) }
   }, [values.length])
 
-  if (!mounted) return null
 
   const svcs = services
   const sts = stats
@@ -188,7 +183,7 @@ export default function AboutClient({ services, stats, values, pageContent, faqs
 
         {/* HERO — Full screen luxury */}
         <section style={{ position: 'relative', height: '78vh', minHeight: 520, maxHeight: 760, overflow: 'hidden' }}>
-          {pc.heroImage && <img src={pc.heroImage} alt="Luxury Interior" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 30%' }} />}
+          {pc.heroImage && <img src={pc.heroImage} onError={e => { if (!e.currentTarget.src.endsWith('/projects/building-night.jpg')) e.currentTarget.src = '/projects/building-night.jpg' }} alt="Luxury Interior" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 30%' }} />}
           <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(17,19,21,.25) 0%, rgba(17,19,21,.2) 45%, rgba(17,19,21,.85) 100%)' }} />
           <div className="pad" style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', padding: '0 72px 84px', animation: 'fadeUp 1s ease .1s both' }}>
             <p style={{ fontSize: 11, letterSpacing: '.22em', textTransform: 'uppercase', color: GOLD, marginBottom: 18, fontWeight: 600 }}>Est. 2004 · Pune, India</p>
@@ -208,7 +203,7 @@ export default function AboutClient({ services, stats, values, pageContent, faqs
         </section>
 
         {/* STATS */}
-        <div style={{ background: t.subtle, padding: '64px 72px' }}>
+        {sts.length > 0 && (<div style={{ background: t.subtle, padding: '64px 72px' }}>
           <div className="stats-g" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, auto)', alignItems: 'center', justifyContent: 'center', maxWidth: 900, margin: '0 auto' }}>
             {sts.map((s, i) => (
               <React.Fragment key={i}>
@@ -222,7 +217,7 @@ export default function AboutClient({ services, stats, values, pageContent, faqs
               </React.Fragment>
             ))}
           </div>
-        </div>
+        </div>)}
 
         {/* STORY — Two col with luxury image */}
         <section className="pad" style={{ padding: '96px 72px', borderBottom: `1px solid ${t.border}` }}>
@@ -244,7 +239,7 @@ export default function AboutClient({ services, stats, values, pageContent, faqs
         </section>
 
         {/* LUXURY IMAGE GRID */}
-        <section style={{ padding: '0', overflow: 'hidden' }}>
+        {(pc.galleryImage1 && pc.galleryImage2 && pc.galleryImage3 && pc.galleryImage4) && (<section style={{ padding: '0', overflow: 'hidden' }}>
           <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gridTemplateRows: '300px 300px', gap: 4 }}>
             <div className="img-hover" style={{ gridRow: '1 / 3' }}>
               {pc.galleryImage1 && <img src={pc.galleryImage1} alt="Interior" style={{ height: '100%' }} />}
@@ -264,10 +259,10 @@ export default function AboutClient({ services, stats, values, pageContent, faqs
               <p style={{ fontSize: 11, color: GOLD, letterSpacing: '.12em', textTransform: 'uppercase', fontWeight: 600 }}>Excellence</p>
             </div>
           </div>
-        </section>
+        </section>)}
 
         {/* PHILOSOPHY */}
-        <section className="pad" style={{ padding: '96px 72px', background: t.subtle }}>
+        {(pc.philosophyQuote || pc.philosophyImage) && (<section className="pad" style={{ padding: '96px 72px', background: t.subtle }}>
           <div className="two-col" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 80, maxWidth: 1160, margin: '0 auto', alignItems: 'center' }}>
             <FadeIn>
               <p style={{ fontSize: 11, letterSpacing: '.2em', textTransform: 'uppercase', color: GOLD, marginBottom: 24, fontWeight: 600 }}>{pc.philosophyLabel}</p>
@@ -285,10 +280,10 @@ export default function AboutClient({ services, stats, values, pageContent, faqs
               </div>
             </FadeIn>
           </div>
-        </section>
+        </section>)}
 
         {/* CORE VALUES */}
-        <section className="pad" style={{ padding: '96px 72px', borderBottom: `1px solid ${t.border}` }}>
+        {(values.length > 0) && (<section className="pad" style={{ padding: '96px 72px', borderBottom: `1px solid ${t.border}` }}>
           <FadeIn>
             <p style={{ fontSize: 11, letterSpacing: '.2em', textTransform: 'uppercase', color: GOLD, marginBottom: 12, fontWeight: 600 }}>{pc.valuesLabel}</p>
             <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 'clamp(2.2rem,3.5vw,3rem)', fontWeight: 400, color: t.ink, marginBottom: 52, lineHeight: 1.1 }}>Our Core Values</h2>
@@ -310,10 +305,10 @@ export default function AboutClient({ services, stats, values, pageContent, faqs
               <p style={{ fontSize: 15, color: t.muted, lineHeight: 1.9 }}>{values[activeVal]?.description}</p>
             </div>
           </div>
-        </section>
+        </section>)}
 
         {/* SERVICES */}
-        <section className="pad" style={{ padding: '96px 72px', background: t.subtle, borderBottom: `1px solid ${t.border}` }}>
+        {(svcs.length > 0) && (<section className="pad" style={{ padding: '96px 72px', background: t.subtle, borderBottom: `1px solid ${t.border}` }}>
           <FadeIn>
             <p style={{ fontSize: 11, letterSpacing: '.2em', textTransform: 'uppercase', color: GOLD, marginBottom: 12, fontWeight: 600 }}>{pc.servicesLabel}</p>
             <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 'clamp(2.2rem,3.5vw,3rem)', fontWeight: 400, color: t.ink, marginBottom: 52, lineHeight: 1.1 }}>What We Offer</h2>
@@ -330,10 +325,10 @@ export default function AboutClient({ services, stats, values, pageContent, faqs
               </FadeIn>
             ))}
           </div>
-        </section>
+        </section>)}
 
         {/* FAQ */}
-        <section className="pad" style={{ padding: '96px 72px', borderBottom: `1px solid ${t.border}` }}>
+        {(faqList.length > 0) && (<section className="pad" style={{ padding: '96px 72px', borderBottom: `1px solid ${t.border}` }}>
           <div style={{ maxWidth: 780, margin: '0 auto' }}>
             <FadeIn>
               <p style={{ fontSize: 11, letterSpacing: '.2em', textTransform: 'uppercase', color: GOLD, marginBottom: 12, fontWeight: 600 }}>{pc.faqLabel}</p>
@@ -351,7 +346,7 @@ export default function AboutClient({ services, stats, values, pageContent, faqs
               </FadeIn>
             ))}
           </div>
-        </section>
+        </section>)}
 
         {/* CTA */}
         <section style={{ position: 'relative', height: '60vh', minHeight: 400, overflow: 'hidden' }}>
@@ -394,8 +389,7 @@ export default function AboutClient({ services, stats, values, pageContent, faqs
             <div>
               <div style={{ fontSize: 10, letterSpacing: '.18em', textTransform: 'uppercase', color: 'rgba(255,255,255,.3)', marginBottom: 18, fontWeight: 700 }}>Connect</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 20 }}>
-                <a href="mailto:info@prospectiveinteriors.com" className="ft-link">info@prospectiveinteriors.com</a>
-                <a href="tel:+919876543210" className="ft-link">+91 98765 43210</a>
+                <Link href="/contact" className="ft-link">Contact our studio</Link>
               </div>
               <div style={{ display: 'flex', gap: 10 }}>
                 {['Instagram', 'Pinterest'].map(s => (

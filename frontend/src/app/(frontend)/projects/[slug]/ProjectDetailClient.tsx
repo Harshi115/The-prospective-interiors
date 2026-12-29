@@ -18,7 +18,6 @@ interface Related { id: string; title: string; slug: string; location: string; y
 export default function ProjectDetailClient({ project: initialProject, related, logoUrl, logoAlt }: { project: Project; related: Related[]; logoUrl?: string; logoAlt?: string }) {
   const [project] = useState<Project>(initialProject)
   const dark = false
-  const [mounted, setMounted] = useState(false)
   const [, setScrolled] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null)
@@ -26,11 +25,6 @@ export default function ProjectDetailClient({ project: initialProject, related, 
   // Dark mode removed — site is light-only for now.
 
   const allImgs = [project.heroImage, ...project.gallery].filter(Boolean)
-
-  useEffect(() => {
-    setMounted(true)
-    // Always start in the premium dark theme regardless of any previously saved preference.
-  }, [])
 
   useEffect(() => { const fn = () => setScrolled(window.scrollY > 60); window.addEventListener('scroll', fn, { passive: true }); return () => window.removeEventListener('scroll', fn) }, [])
 
@@ -46,7 +40,6 @@ export default function ProjectDetailClient({ project: initialProject, related, 
     return () => { document.body.style.overflow = ''; window.removeEventListener('keydown', fn) }
   }, [lightboxIdx])
 
-  if (!mounted) return null
 
   const t = {
     bg: dark ? '#111315' : '#FAF7F1',
@@ -299,7 +292,7 @@ export default function ProjectDetailClient({ project: initialProject, related, 
             {[
               { t: 'Navigate', items: [['/', 'Home'], ['/projects', 'Projects'], ['/about', 'About'], ['/careers', 'Careers'], ['/contact', 'Contact']] as [string, string][] },
               { t: 'Studio', items: [['#', '101, Design House'], ['#', 'Baner Road, Pune'], ['#', 'Maharashtra 411045']] as [string, string][] },
-              { t: 'Connect', items: [['mailto:info@prospectiveinteriors.com', 'info@prospectiveinteriors.com'], ['tel:+919876543210', '+91 98765 43210']] as [string, string][] },
+              { t: 'Connect', items: [['/contact', 'Contact our studio']] as [string, string][] },
             ].map(col => (
               <div key={col.t}>
                 <div style={{ fontSize: 10, letterSpacing: '.16em', textTransform: 'uppercase', color: 'rgba(255,255,255,.28)', marginBottom: 20, fontWeight: 700 }}>{col.t}</div>

@@ -1,6 +1,7 @@
 import type { NextConfig } from 'next'
 const nextConfig: NextConfig = {
-  output: 'standalone',
+  // Standalone build for Docker; let Vercel use its native Next.js integration.
+  output: process.env.VERCEL ? undefined : 'standalone',
   images: {
     remotePatterns: [
       {

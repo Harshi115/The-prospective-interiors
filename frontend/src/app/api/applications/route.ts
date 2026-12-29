@@ -1,13 +1,14 @@
 import { z } from 'zod'
 import nodemailer from 'nodemailer'
+import { serverCmsUrl, cmsHeaders } from '../../../lib/cms'
 
 const ApplicationSchema = z.object({
-  name:       z.string().min(2).max(100).trim(),
-  email:      z.string().email().trim(),
-  phone:      z.string().optional().or(z.literal('')),
-  position:   z.string().min(1),
-  experience: z.string().optional().or(z.literal('')),
-  message:    z.string().min(10).max(2000).trim(),
+  name:       z.string().trim().min(2).max(100),
+  email:      z.string().trim().email().max(254),
+  phone:      z.string().trim().max(32).optional(),
+  position:   z.string().trim().min(1).max(120),
+  experience: z.string().trim().max(100).optional(),
+  message:    z.string().trim().min(10).max(2000),
 })
 
 function normalizeIndianPhone(raw: string): string {
@@ -121,7 +122,8 @@ async function sendApplicantWhatsAppConfirmation(data: { name: string; phone: st
 
 export async function POST(req: Request) {
   try {
-    const formData = await req.formData()
+    const formData = await req.formData().catch(() => null)
+    if (!formData) return Response.json({ success: false, error: 'Please submit a valid application.' }, { status: 400 })
 
     const result = ApplicationSchema.safeParse({
       name: formData.get('name'),
@@ -133,30 +135,36 @@ export async function POST(req: Request) {
     })
 
     if (!result.success) {
-      return Response.json({ success: false, error: 'Validation failed' }, { status: 400 })
+      return Response.json({ success: false, error: 'Check your name, email, position and message (10–2000 characters).' }, { status: 400 })
     }
 
-    const STRAPI = process.env.NEXT_PUBLIC_STRAPI_URL || 'http://localhost:1337'
-    const TOKEN  = process.env.STRAPI_API_TOKEN || ''
-    const authHeaders: Record<string, string> = {}
-    if (TOKEN) authHeaders['Authorization'] = `Bearer ${TOKEN}`
+    const STRAPI = serverCmsUrl()
+    if (!STRAPI) return Response.json({ success: false, error: 'Applications are temporarily unavailable. Please try again later.' }, { status: 503 })
+    const authHeaders = cmsHeaders()
 
     // 1. Upload the resume/portfolio file to Strapi's Media Library, if one was attached.
     let resumeFileId: number | null = null
-    const resumeFile = formData.get('portfolio') as File | null
-    if (resumeFile && resumeFile.size > 0) {
+    const resumeFile = formData.get('portfolio')
+    if (resumeFile instanceof File && resumeFile.size > 0) {
+      if (process.env.CAREERS_PRIVATE_UPLOADS_ENABLED !== 'true') return Response.json({ success: false, error: 'File uploads are currently disabled for your privacy. Submit without an attachment.' }, { status: 400 })
+      if (resumeFile.size > 3 * 1024 * 1024 || !/\.pdf$/i.test(resumeFile.name) || resumeFile.type !== 'application/pdf') return Response.json({ success: false, error: 'Choose a PDF under 3 MB.' }, { status: 400 })
+      const head = new Uint8Array(await resumeFile.slice(0,5).arrayBuffer())
+      if (new TextDecoder().decode(head) !== '%PDF-') return Response.json({ success: false, error: 'The attachment must be a PDF.' }, { status: 400 })
       const uploadForm = new FormData()
       uploadForm.append('files', resumeFile, resumeFile.name)
       const uploadRes = await fetch(`${STRAPI}/api/upload`, {
         method: 'POST',
         headers: authHeaders, // do NOT set Content-Type — browser/fetch sets the multipart boundary
         body: uploadForm,
+        signal: AbortSignal.timeout(12000),
       })
       if (uploadRes.ok) {
         const uploaded = await uploadRes.json()
         resumeFileId = uploaded?.[0]?.id ?? null
+        if (!resumeFileId) return Response.json({ success: false, error: 'The attachment could not be saved. Please try again.' }, { status: 502 })
       } else {
-        console.error('Resume upload to Strapi failed:', await uploadRes.text())
+        console.error('Resume upload failed:', uploadRes.status)
+        return Response.json({ success: false, error: 'The attachment could not be saved. Please try again.' }, { status: 502 })
       }
     }
 
@@ -164,6 +172,7 @@ export async function POST(req: Request) {
     const strapiRes = await fetch(`${STRAPI}/api/applications`, {
       method: 'POST',
       headers: { ...authHeaders, 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(10000),
       body: JSON.stringify({
         data: {
           name:       result.data.name,
@@ -178,9 +187,10 @@ export async function POST(req: Request) {
     })
 
     if (!strapiRes.ok) {
-      const errText = await strapiRes.text()
-      console.error('Strapi error:', errText)
-      return Response.json({ success: false, error: 'Failed to save' }, { status: 500 })
+      console.error('Application CMS save failed:', strapiRes.status)
+      // Remove the previously uploaded attachment if the application could not be created.
+      if (resumeFileId) await fetch(`${STRAPI}/api/upload/files/${resumeFileId}`, { method: 'DELETE', headers: authHeaders, signal: AbortSignal.timeout(5000) }).catch(() => null)
+      return Response.json({ success: false, error: 'Your application could not be saved. Please try again later.' }, { status: 502 })
     }
 
     const data = await strapiRes.json()
@@ -207,7 +217,7 @@ export async function POST(req: Request) {
 
     return Response.json({ success: true, id: String(data.data?.id) }, { status: 201 })
   } catch (err) {
-    console.error('Application error:', err)
-    return Response.json({ success: false, error: 'Internal server error' }, { status: 500 })
+    console.error('Application request failed:', err instanceof Error ? err.name : 'Unknown error')
+    return Response.json({ success: false, error: 'Your application could not be saved. Please try again later.' }, { status: 503 })
   }
 }

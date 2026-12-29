@@ -1,11 +1,13 @@
 import { z } from 'zod'
 import nodemailer from 'nodemailer'
+import { serverCmsUrl, cmsHeaders } from '../../../lib/cms'
 
 const InquirySchema = z.object({
-  name:    z.string().min(2).max(100).trim(),
-  email:   z.string().email().trim(),
-  phone:   z.string().optional().or(z.literal('')),
-  message: z.string().min(10).max(2000).trim(),
+  name:    z.string().trim().min(2).max(100),
+  email:   z.string().trim().email().max(254),
+  phone:   z.string().trim().max(32).optional(),
+  projectType: z.enum(['Residential', 'Commercial', 'Hospitality', 'Retail', 'Healthcare', 'Industrial', 'Civic', 'Other']),
+  message: z.string().trim().min(10).max(1900),
 })
 
 async function syncToHubSpot(data: { name: string; email: string; phone: string; message: string }) {
@@ -160,34 +162,36 @@ async function sendCustomerEmailConfirmation(data: { name: string; email: string
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json()
+    const body = await req.json().catch(() => null)
+    if (!body) return Response.json({ success: false, error: 'Please submit a valid enquiry.' }, { status: 400 })
     const result = InquirySchema.safeParse(body)
     if (!result.success) {
-      return Response.json({ success: false, error: 'Validation failed' }, { status: 400 })
+      return Response.json({ success: false, error: 'Enter a valid name, email, project type and message (10–1900 characters).' }, { status: 400 })
     }
 
-    const STRAPI = process.env.NEXT_PUBLIC_STRAPI_URL || 'http://localhost:1337'
-    const TOKEN  = process.env.STRAPI_API_TOKEN || ''
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-    if (TOKEN) headers['Authorization'] = `Bearer ${TOKEN}`
+    const STRAPI = serverCmsUrl()
+    if (!STRAPI) return Response.json({ success: false, error: 'Enquiries are temporarily unavailable. Please try again later.' }, { status: 503 })
+    const headers = { ...cmsHeaders(), 'Content-Type': 'application/json' }
+    // Keep the project type even on older CMS schemas with a malformed project_type enum.
+    const message = `Project type: ${result.data.projectType}\n\n${result.data.message}`
 
     const strapiRes = await fetch(`${STRAPI}/api/inquiries`, {
       method: 'POST',
       headers,
+      signal: AbortSignal.timeout(10000),
       body: JSON.stringify({
         data: {
           name:    result.data.name,
           email:   result.data.email,
           phone:   result.data.phone || '',
-          message: result.data.message,
+          message,
         }
       }),
     })
 
     if (!strapiRes.ok) {
-      const errText = await strapiRes.text()
-      console.error('Strapi error:', errText)
-      return Response.json({ success: false, error: 'Failed to save' }, { status: 500 })
+      console.error('Inquiry CMS save failed:', strapiRes.status)
+      return Response.json({ success: false, error: 'We could not save your enquiry. Please try again later.' }, { status: 502 })
     }
 
     const data = await strapiRes.json()
@@ -198,7 +202,7 @@ export async function POST(req: Request) {
         name: result.data.name,
         email: result.data.email,
         phone: result.data.phone || '',
-        message: result.data.message,
+        message,
       }),
       sendCustomerEmailConfirmation({ name: result.data.name, email: result.data.email }),
       sendCustomerWhatsAppNotification({ name: result.data.name, phone: result.data.phone || '' }),
@@ -212,7 +216,7 @@ export async function POST(req: Request) {
 
     return Response.json({ success: true, id: String(data.data?.id) }, { status: 201 })
   } catch (err) {
-    console.error('Inquiry error:', err)
-    return Response.json({ success: false, error: 'Internal server error' }, { status: 500 })
+    console.error('Inquiry request failed:', err instanceof Error ? err.name : 'Unknown error')
+    return Response.json({ success: false, error: 'We could not save your enquiry. Please try again later.' }, { status: 503 })
   }
 }

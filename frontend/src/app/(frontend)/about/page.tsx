@@ -1,108 +1,31 @@
 import AboutClient from './AboutClient'
 import { getSiteSettings } from '../../../lib/site-settings'
-
-export const metadata = {
-  title: 'About — The Prospective Interiors',
-}
-
-export const revalidate = 60
+import { cmsGet, first, records, text, mediaUrl, mediaUrls, FALLBACK_HERO, FALLBACK_DETAIL } from '../../../lib/cms'
+export const metadata = { title: 'About — The Prospective Interiors' }
 export const dynamic = 'force-dynamic'
-
-async function fetchList(STRAPI: string, headers: any, endpoint: string) {
-  try {
-    const res = await fetch(`${STRAPI}/api/${endpoint}?sort=order:asc&pagination[limit]=100`, {
-      headers,
-      next: { revalidate: 60 },
-    })
-    if (!res.ok) return []
-    const json = await res.json()
-    return json?.data ?? []
-  } catch {
-    return []
-  }
-}
-
 export default async function AboutPage() {
-  const STRAPI = process.env.STRAPI_INTERNAL_URL || process.env.NEXT_PUBLIC_STRAPI_URL || 'http://localhost:1337'
-  const STRAPI_PUBLIC = process.env.NEXT_PUBLIC_STRAPI_URL || 'http://localhost:1337'
-  const TOKEN = process.env.STRAPI_API_TOKEN || ''
-  const headers = { Authorization: `Bearer ${TOKEN}` }
-
-  const getImgUrl = (media: any) => {
-    const url = media?.url ?? media?.data?.attributes?.url ?? ''
-    return url.startsWith('http') ? url : url ? `${STRAPI_PUBLIC}${url}` : ''
-  }
-
-  let pageContent: Record<string, any> = {
-    heroHeading: '',
-    heroSubHeading: '',
-    heroImage: '',
-    storyLabel: '',
-    storyHeading: '',
-    storyPara1: '',
-    storyPara2: '',
-    storyPara3: '',
-    storyImage: '',
-    philosophyImage: '',
-    philosophyLabel: '',
-    philosophyQuote: '',
-    philosophyAttribution: '',
-    valuesLabel: '',
-    servicesLabel: '',
-    faqLabel: '',
-    galleryImage1: '',
-    galleryImage2: '',
-    galleryImage3: '',
-    galleryImage4: '',
-    ctaImage: '',
-    ctaHeading: '',
-  }
-
-  try {
-    const res = await fetch(`${STRAPI}/api/aboutpages?populate[0]=storyImage&populate[1]=philosophyImage&populate[2]=heroimage&populate[3]=gallery&populate[4]=ctaImage`, { headers, next: { revalidate: 60 } })
-    if (res.ok) {
-      const json = await res.json()
-      const data = json?.data?.[0] ?? {}
-      const galleryArr = Array.isArray(data.gallery) ? data.gallery : (data.gallery ? [data.gallery] : [])
-      const storyImg = Array.isArray(data.storyImage) ? data.storyImage[0] : data.storyImage
-      const ctaImg = Array.isArray(data.ctaImage) ? data.ctaImage[0] : data.ctaImage
-      pageContent = {
-        ...pageContent,
-        ...data,
-        storyImage: getImgUrl(storyImg) || '',
-        philosophyImage: getImgUrl(data.philosophyImage) || '',
-        heroImage: getImgUrl(data.heroimage) || '',
-        heroSubHeading: data.herosubHeading ?? '',
-        galleryImage1: getImgUrl(galleryArr[0]) || '',
-        galleryImage2: getImgUrl(galleryArr[1]) || '',
-        galleryImage3: getImgUrl(galleryArr[2]) || '',
-        galleryImage4: getImgUrl(galleryArr[3]) || '',
-        ctaImage: getImgUrl(ctaImg) || '',
-        ctaHeading: data.ctaheading ?? '',
-      }
-    }
-  } catch (error) {
-    console.error('About page content fetch error (using fallback text):', error)
-  }
-
-  const [services, values, faqs, stats, siteSettings] = await Promise.all([
-    fetchList(STRAPI, headers, 'services'),
-    fetchList(STRAPI, headers, 'values'), // check your actual collection's API ID in Strapi and rename if different
-    fetchList(STRAPI, headers, 'faqs'),
-    fetchList(STRAPI, headers, 'stats'),
-    getSiteSettings(),
+  const [page, services, values, faqs, stats, settings] = await Promise.all([
+    cmsGet('/api/aboutpages?populate[0]=storyImage&populate[1]=philosophyImage&populate[2]=heroimage&populate[3]=gallery&populate[4]=ctaImage'),
+    cmsGet('/api/services?sort=order:asc&pagination[limit]=100'), cmsGet('/api/values?sort=order:asc&pagination[limit]=100'),
+    cmsGet('/api/faqs?sort=order:asc&pagination[limit]=100'), cmsGet('/api/stats?sort=order:asc&pagination[limit]=100'), getSiteSettings(),
   ])
-
-  return (
-    <AboutClient
-      pageContent={pageContent}
-      logoUrl={siteSettings.logoUrl}
-      logoAlt={siteSettings.logoAlt}
-      services={services.map((s: any) => ({ id: String(s.id), title: s.title, description: s.description }))}
-      values={values.map((v: any) => ({ id: String(v.id), title: v.title, description: v.description }))}
-      faqs={faqs.map((f: any) => ({ id: String(f.id), q: f.question, a: f.answer }))}
-      team={[]}
-      stats={stats.map((s: any) => ({ label: s.label ?? '', value: s.value ?? '' }))}
-    />
-  )
+  const data = first(page), gallery = mediaUrls(data.gallery)
+  const pageContent = {
+    heroHeading: text(data.heroHeading, 'About our studio'),
+    heroSubHeading: text(data.herosubHeading, 'Thoughtful interior design and architecture, based in Pune.'),
+    heroImage: mediaUrl(data.heroimage) || FALLBACK_HERO,
+    storyLabel: text(data.storyLabel, 'Our story'), storyHeading: text(data.storyHeading, 'The Prospective Interiors'),
+    storyPara1: text(data.storyPara1, 'Established in 2004, The Prospective Interiors is an interior design and architecture studio in Pune.'),
+    storyPara2: text(data.storyPara2), storyPara3: text(data.storyPara3), storyImage: mediaUrl(data.storyImage) || FALLBACK_DETAIL,
+    philosophyImage: mediaUrl(data.philosophyImage), philosophyLabel: text(data.philosophyLabel),
+    philosophyQuote: text(data.philosophyQuote), philosophyAttribution: text(data.philosophyAttribution),
+    valuesLabel: text(data.valuesLabel), servicesLabel: text(data.servicesLabel), faqLabel: text(data.faqLabel),
+    galleryImage1: gallery[0] || '', galleryImage2: gallery[1] || '', galleryImage3: gallery[2] || '', galleryImage4: gallery[3] || '',
+    ctaImage: mediaUrl(data.ctaImage) || FALLBACK_DETAIL, ctaHeading: text(data.ctaheading || data.ctaHeading, 'Let’s discuss your next project.'),
+  }
+  return <AboutClient pageContent={pageContent} {...settings} team={[]}
+    services={records(services).map(s => ({ id: String(s.id), title: text(s.title), description: text(s.description) }))}
+    values={records(values).map(v => ({ id: String(v.id), title: text(v.title), description: text(v.description) }))}
+    faqs={records(faqs).map(f => ({ id: String(f.id), q: text(f.question), a: text(f.answer) }))}
+    stats={records(stats).map(s => ({ label: text(s.label), value: text(s.value) }))} />
 }

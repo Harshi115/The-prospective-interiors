@@ -5,7 +5,6 @@ import Link from 'next/link'
 const GOLD = '#D8C3A5'
 const GOLD_HOVER = '#E4CCAA'
 const DARK = '#111315'
-const STRAPI = process.env.NEXT_PUBLIC_STRAPI_URL || 'http://localhost:1337'
 
 interface Project { id:string;title:string;slug:string;client:string;location:string;year:number|null;sector:string;featured:boolean;description:string;heroImage:string;gallery:string[];area:string }
 
@@ -22,65 +21,30 @@ function FadeIn({ children, delay = 0, style = {} }: { children: React.ReactNode
   return <div ref={ref} style={{ opacity: vis ? 1 : 0, transform: vis ? 'none' : 'translateY(24px)', transition: `opacity .8s ease ${delay}s, transform .8s ease ${delay}s`, ...style }}>{children}</div>
 }
 
-export default function ProjectsClient({ projects: initialProjects, pageContent, logoUrl, logoAlt }: { projects: Project[]; pageContent?: { portfolioLabel?: string; portfolioHeading?: string; portfolioSubtext?: string; sectorsList?: string[]; heroImage?: string }; logoUrl?: string; logoAlt?: string }) {
+export default function ProjectsClient({ projects: initialProjects, pageContent, logoUrl, logoAlt, cmsAvailable = true }: { projects: Project[]; cmsAvailable?: boolean; pageContent?: { portfolioLabel?: string; portfolioHeading?: string; portfolioSubtext?: string; sectorsList?: string[]; heroImage?: string }; logoUrl?: string; logoAlt?: string }) {
   const portfolioLabel = pageContent?.portfolioLabel
   const portfolioHeading = pageContent?.portfolioHeading
   const portfolioSubtext = pageContent?.portfolioSubtext
   const heroImageSrc = pageContent?.heroImage || ''
   const SECTORS = ['All', ...(pageContent?.sectorsList ?? [])]
-  const [projects, setProjects] = useState<Project[]>(initialProjects)
+  const projects = initialProjects
+  const [search, setSearch] = useState('')
   const dark = false
-  const [mounted, setMounted] = useState(false)
   const [sector, setSector] = useState('All')
   const [page, setPage] = useState(1)
   // If the server already sent projects (SSR), there's nothing to wait for —
   // skip the loading spinner entirely and render immediately.
-  const [loading, setLoading] = useState(initialProjects.length === 0)
+  const loading = false
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
-  useEffect(() => {
-    setMounted(true)
-
-    // Only hit Strapi from the browser as a fallback when the server render
-    // came back empty (e.g. Strapi was briefly unreachable at request time).
-    if (initialProjects.length > 0) return
-
-    fetch(`${STRAPI}/api/projects?populate[heroImage]=true&populate[gallery]=true&pagination[limit]=100`, { cache: 'no-store' })
-      .then(r => r.json())
-      .then(json => {
-        const getImgUrl = (media: any) => {
-          if (!media) return ''
-          const url = media?.url ?? ''
-          return url.startsWith('http') ? url : url ? `${STRAPI}${url}` : ''
-        }
-        const mapped = (json?.data ?? []).map((p: any) => ({
-          id: String(p.id),
-          title: p.title ?? '',
-          slug: p.slug ?? String(p.id),
-          client: p.client ?? '',
-          location: p.location ?? '',
-          year: p.year ?? null,
-          sector: p.sector ?? '',
-          featured: p.featured ?? false,
-          area: p.area ?? '',
-          description: p.description ?? '',
-          heroImage: getImgUrl(p.heroImage),
-          gallery: (p.gallery ?? []).map((img: any) => {
-            const url = img?.url ?? ''
-            return url.startsWith('http') ? url : url ? `${STRAPI}${url}` : ''
-          }).filter(Boolean),
-        }))
-        if (mapped.length > 0) setProjects(mapped)
-        setLoading(false)
-      })
-      .catch(err => { console.error('Failed:', err); setLoading(false) })
-  }, [])
-
-  const filtered = useMemo(() => sector === 'All' ? projects : projects.filter(p => p.sector === sector), [projects, sector])
+  const filtered = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase()
+    return projects.filter(p => (sector === 'All' || p.sector === sector) &&
+      (!query || [p.title, p.location, p.sector, p.client].some(v => v.toLocaleLowerCase().includes(query))))
+  }, [projects, sector, search])
   const paginated = useMemo(() => filtered.slice(0, page * PER), [filtered, page])
   const hasMore = paginated.length < filtered.length
 
-  if (!mounted) return null
 
   const t = {
     bg: dark ? '#111315' : '#FAF7F1',
@@ -180,7 +144,7 @@ export default function ProjectsClient({ projects: initialProjects, pageContent,
         {/* HERO — simplified: one image, one quote beside it */}
         <section className="hero-full" style={{ position: 'relative', height: '78vh', minHeight: 520, maxHeight: 760, overflow: 'hidden', borderBottom: `1px solid ${t.border}` }}>
           {heroImageSrc
-            ? <img src={heroImageSrc} alt="Our Portfolio" className="hero-img" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 35%' }} />
+            ? <img src={heroImageSrc} onError={e => { if (!e.currentTarget.src.endsWith('/projects/building-night.jpg')) e.currentTarget.src = '/projects/building-night.jpg' }} alt="Our Portfolio" className="hero-img" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 35%' }} />
             : <div style={{ position: 'absolute', inset: 0, background: `linear-gradient(135deg, ${DARK}, #2a2318)` }} />
           }
           <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(12,10,8,.15) 0%, rgba(12,10,8,.1) 40%, rgba(12,10,8,.55) 75%, rgba(12,10,8,.9) 100%)' }} />
@@ -198,14 +162,16 @@ export default function ProjectsClient({ projects: initialProjects, pageContent,
         <div id="portfolio-grid" className="pad" style={{ padding: '24px 72px', borderBottom: `1px solid ${t.border}`, display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', background: t.bg, position: 'sticky', top: 68, zIndex: 100, backdropFilter: 'blur(16px)' }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, flex: 1 }}>
             {SECTORS.map(s => (
-              <button key={s} className={`filt${sector === s ? ' on' : ''}`}
+              <button key={s} aria-pressed={sector === s} className={`filt${sector === s ? ' on' : ''}`}
                 style={{ borderColor: sector === s ? GOLD : t.border, color: sector === s ? '#fff' : t.muted }}
                 onClick={() => { setSector(s); setPage(1) }}>
                 {s}
               </button>
             ))}
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <input type="search" aria-label="Search projects" placeholder="Search projects…" value={search} onChange={e => {setSearch(e.target.value); setPage(1)}} style={{ padding: '10px 12px', border: `1px solid ${t.border}`, borderRadius: 6, background: t.surface, color: t.ink, maxWidth: '100%' }}/>
+            {(search || sector !== 'All') && <button type="button" onClick={() => {setSearch(''); setSector('All'); setPage(1)}} className="filt">Reset</button>}
             <span style={{ fontSize: 13, color: t.muted }}>{filtered.length} project{filtered.length !== 1 ? 's' : ''}</span>
           </div>
         </div>
@@ -219,12 +185,13 @@ export default function ProjectsClient({ projects: initialProjects, pageContent,
             </div>
           ) : projects.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '80px 0' }}>
-              <p style={{ fontFamily: "'Cormorant Garamond',serif", fontSize: '1.8rem', fontWeight: 300, color: t.muted, marginBottom: 12 }}>No projects yet</p>
-              <p style={{ fontSize: 14, color: t.muted }}>Add projects in Strapi CMS to see them here.</p>
+              <p style={{ fontFamily: "'Cormorant Garamond',serif", fontSize: '1.8rem', fontWeight: 300, color: t.muted, marginBottom: 12 }}>{cmsAvailable ? 'No projects published yet' : 'Portfolio temporarily unavailable'}</p>
+              <p style={{ fontSize: 14, color: t.muted }}>{cmsAvailable ? 'Please check back for our latest work.' : 'Our project content is temporarily unavailable. Please try again later.'}</p>
+              <Link href="/contact" style={{ display: 'inline-block', marginTop: 20, textDecoration: 'underline' }}>Contact the studio →</Link>
             </div>
           ) : paginated.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '80px 0' }}>
-              <p style={{ fontFamily: "'Cormorant Garamond',serif", fontSize: '1.8rem', fontWeight: 300, color: t.muted }}>No projects in this sector.</p>
+              <p style={{ fontFamily: "'Cormorant Garamond',serif", fontSize: '1.8rem', fontWeight: 300, color: t.muted }}>No projects match your filters.</p>
             </div>
           ) : (
             <div className="bento-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gridAutoRows: 420, gap: 24, maxWidth: 1360, margin: '0 auto' }}>
@@ -294,8 +261,7 @@ export default function ProjectsClient({ projects: initialProjects, pageContent,
             <div>
               <div style={{ fontSize: 10, letterSpacing: '.18em', textTransform: 'uppercase', color: 'rgba(255,255,255,.3)', marginBottom: 18, fontWeight: 700 }}>Connect</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 20 }}>
-                <a href="mailto:info@prospectiveinteriors.com" className="ft-link">info@prospectiveinteriors.com</a>
-                <a href="tel:+919876543210" className="ft-link">+91 98765 43210</a>
+                <Link href="/contact" className="ft-link">Contact our studio</Link>
               </div>
               <div style={{ display: 'flex', gap: 10 }}>
                 {['Instagram', 'Pinterest'].map(s => (
