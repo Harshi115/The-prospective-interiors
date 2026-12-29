@@ -15,7 +15,7 @@ interface Related { id: string; title: string; slug: string; location: string; y
 
 
 
-export default function ProjectDetailClient({ project: initialProject, related, logoUrl, logoAlt }: { project: Project; related: Related[]; logoUrl?: string; logoAlt?: string }) {
+export default function ProjectDetailClient({ project: initialProject, related, logoUrl, logoAlt, portfolioPreview = false }: { project: Project; related: Related[]; logoUrl?: string; logoAlt?: string; portfolioPreview?: boolean }) {
   const [project] = useState<Project>(initialProject)
   const dark = false
   const [, setScrolled] = useState(false)
@@ -149,7 +149,7 @@ export default function ProjectDetailClient({ project: initialProject, related, 
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
               <Link href="/projects" style={{ fontSize: 12, color: 'rgba(255,255,255,.5)', fontWeight: 500, transition: 'color .2s' }} onMouseEnter={e => e.currentTarget.style.color = GOLD} onMouseLeave={e => e.currentTarget.style.color = 'rgba(255,255,255,.5)'}>← All Projects</Link>
               <span style={{ color: 'rgba(255,255,255,.3)' }}>·</span>
-              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.14em', textTransform: 'uppercase', color: GOLD }}>{project.sector}</span>
+              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.14em', textTransform: 'uppercase', color: GOLD }}>{portfolioPreview ? `Design study · ${project.sector}` : project.sector}</span>
             </div>
             <h1 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 'clamp(2.2rem,4.2vw,4.2rem)', fontWeight: 400, color: '#fff', lineHeight: 1.1, maxWidth: 780, marginBottom: 28, textShadow: '0 2px 20px rgba(0,0,0,.5)' }}>
               {project.title}
@@ -182,7 +182,7 @@ export default function ProjectDetailClient({ project: initialProject, related, 
           <section className="pad" style={{ padding: '88px 72px', borderBottom: `1px solid ${t.border}` }}>
             <div style={{ maxWidth: 820, margin: '0 auto', position: 'relative' }}>
               <span aria-hidden style={{ position: 'absolute', top: -36, left: -8, fontFamily: "'Cormorant Garamond', serif", fontSize: '5.5rem', lineHeight: 1, color: GOLD, opacity: .25, userSelect: 'none' }}>&ldquo;</span>
-              <p style={{ fontSize: 11, letterSpacing: '.2em', textTransform: 'uppercase', color: GOLD, marginBottom: 22, fontWeight: 600, position: 'relative' }}>— About This Project —</p>
+              <p style={{ fontSize: 11, letterSpacing: '.2em', textTransform: 'uppercase', color: GOLD, marginBottom: 22, fontWeight: 600, position: 'relative' }}>{portfolioPreview ? '— About This Design Study —' : '— About This Project —'}</p>
               <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 'clamp(1.2rem,2.1vw,1.5rem)', fontWeight: 300, color: t.ink, lineHeight: 1.95, whiteSpace: 'pre-line', position: 'relative' }}>
                 {project.description}
               </div>
@@ -229,7 +229,7 @@ export default function ProjectDetailClient({ project: initialProject, related, 
         {/* RELATED PROJECTS */}
         {related.length > 0 && (
           <section className="pad" style={{ padding: '80px 72px', borderBottom: `1px solid ${t.border}` }}>
-            <p style={{ fontSize: 11, letterSpacing: '.2em', textTransform: 'uppercase', color: GOLD, marginBottom: 16, fontWeight: 600 }}>— More {project.sector} Projects —</p>
+            <p style={{ fontSize: 11, letterSpacing: '.2em', textTransform: 'uppercase', color: GOLD, marginBottom: 16, fontWeight: 600 }}>{portfolioPreview ? '— More Design Studies —' : `— More ${project.sector} Projects —`}</p>
             <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 'clamp(1.8rem,3vw,2.6rem)', fontWeight: 400, color: t.ink, marginBottom: 40, lineHeight: 1.1 }}>Related Work</h2>
             <div className="rel-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 20 }}>
               {related.map(r => (

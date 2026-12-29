@@ -15,5 +15,5 @@ export default async function ContactPage() {
     studioAddress: text(data.studioAddress), studioHours: text(data.studioHours),
     studioImage: mediaUrl(data.studioImage), studioImageCaption: text(data.studioImageCaption),
   }
-  return <ContactClient pageContent={pageContent} {...settings} />
+  return <ContactClient pageContent={pageContent} acceptingInquiries={page.available} {...settings} />
 }

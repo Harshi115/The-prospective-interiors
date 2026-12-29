@@ -34,7 +34,7 @@ interface CareersPageContent {
 
 interface Job { id: number; title: string; type: string; location: string; experience: string; department: string }
 interface CareerValue { icon: string; title: string; desc: string }
-export default function CareerClient({ pageContent, stats = [], logoUrl, logoAlt, openings = [], values = [], jobsAvailable = true, privateUploads = false }: { pageContent?: CareersPageContent; stats?: { label: string; value: string }[]; logoUrl?: string; logoAlt?: string; openings?: Job[]; values?: CareerValue[]; jobsAvailable?: boolean; privateUploads?: boolean } = {}) {
+export default function CareerClient({ pageContent, stats = [], logoUrl, logoAlt, openings = [], values = [], jobsAvailable = true, privateUploads = false, acceptingApplications = false }: { pageContent?: CareersPageContent; stats?: { label: string; value: string }[]; logoUrl?: string; logoAlt?: string; openings?: Job[]; values?: CareerValue[]; jobsAvailable?: boolean; privateUploads?: boolean; acceptingApplications?: boolean } = {}) {
   const pc = pageContent || {}
   const contactEmail = pc.contactEmail || ''
   const contactPhone = pc.contactPhone || ''
@@ -263,7 +263,7 @@ export default function CareerClient({ pageContent, stats = [], logoUrl, logoAlt
               <p style={{ fontSize: 11, letterSpacing: '.2em', textTransform: 'uppercase', color: GOLD, marginBottom: 12, fontWeight: 600 }}>— Apply Now —</p>
               <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 'clamp(2rem,3.5vw,3rem)', fontWeight: 400, color: t.ink, marginBottom: 24, lineHeight: 1.1 }}>Start your journey with us</h2>
               <p style={{ fontSize: 15, color: t.muted, lineHeight: 1.9, marginBottom: 36 }}>
-                Select a position from above and fill in your details. We review every application and respond within 5 working days.
+                Select a position from above and fill in your details. {acceptingApplications ? 'We review every application and respond within 5 working days' : 'Demo only — no application will be sent'}.
               </p>
               {selected && (
                 <div style={{ background: `${GOLD}10`, border: `1.5px solid ${GOLD}40`, borderRadius: 10, padding: '20px 24px' }}>
@@ -304,7 +304,8 @@ export default function CareerClient({ pageContent, stats = [], logoUrl, logoAlt
                       <h3 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.6rem', fontWeight: 400, color: t.ink, marginBottom: 6 }}>Your Application</h3>
                       <p style={{ fontSize: 14, color: t.muted }}>Fill in your details and we will be in touch.</p>
                     </div>
-                    <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 26 }}>
+                    {!acceptingApplications && <p role="status" style={{ padding: 16, marginBottom: 20, borderRadius: 8, background: t.subtle, color: t.ink, lineHeight: 1.6 }}>Portfolio demo — job applications are disabled until the live CMS is connected. Please do not enter personal details.</p>}
+                    <form onSubmit={e => { if (!acceptingApplications) { e.preventDefault(); return }; void submit(e) }}><fieldset disabled={!acceptingApplications} style={{ display: 'flex', flexDirection: 'column', gap: 26, border: 0, padding: 0, margin: 0, minWidth: 0 }}>
 
                       {/* Name + Email */}
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
@@ -347,7 +348,7 @@ export default function CareerClient({ pageContent, stats = [], logoUrl, logoAlt
                       </div>
 
                       {/* Portfolio Upload — enabled only after private storage is configured */}
-                      {privateUploads && <div>
+                      {acceptingApplications && privateUploads && <div>
                         <label style={{ fontSize: 10, letterSpacing: '.16em', textTransform: 'uppercase', color: GOLD, display: 'block', marginBottom: 10, fontWeight: 700 }}>Portfolio / Resume</label>
                         <input ref={fileRef} type="file" accept=".pdf,application/pdf" onChange={handleFile} style={{ display: 'none' }} />
                         <button type="button" className="upload-btn" style={{ borderColor: fileName ? GOLD : t.border, color: fileName ? GOLD : t.muted }} onClick={() => fileRef.current?.click()}>
@@ -366,7 +367,7 @@ export default function CareerClient({ pageContent, stats = [], logoUrl, logoAlt
                       <p style={{ fontSize: 12, color: t.muted, textAlign: 'center', lineHeight: 1.7 }}>
                         We review every application and respond within 5 working days
                       </p>
-                    </form>
+                    </fieldset></form>
                   </>
                 )}
               </div>

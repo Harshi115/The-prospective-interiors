@@ -1,4 +1,5 @@
 import ProjectsClient from './ProjectsClient'
+import { designStudies } from '../../../lib/design-studies'
 import { getSiteSettings } from '../../../lib/site-settings'
 import { cmsGet, first, records, text, mediaUrl, mapProject, FALLBACK_HERO } from '../../../lib/cms'
 export const metadata = { title: 'Projects — The Prospective Interiors' }
@@ -10,13 +11,14 @@ export default async function ProjectsPage() {
     getSiteSettings(),
   ])
   const data = first(page)
-  const projects = records(projectData).map(mapProject)
+  const preview = !projectData.available
+  const projects = preview ? designStudies : records(projectData).map(mapProject)
   const sectorsList = [...new Set([...text(data.sectorsList).split(',').map(s => s.trim()), ...projects.map(p => p.sector)].filter(Boolean))]
   const pageContent = {
-    portfolioLabel: text(data.portfolioLabel, 'Our Portfolio'),
+    portfolioLabel: preview ? 'Design studies · Portfolio preview' : text(data.portfolioLabel, 'Our Portfolio'),
     portfolioHeading: text(data.portfolioheading, 'Spaces with purpose and character.'),
-    portfolioSubtext: text(data.portfoliosubtext, 'Explore our interior design and architecture portfolio by sector.'),
+    portfolioSubtext: preview ? 'Explore sample design studies using existing project visualization assets. These are not verified completed client works.' : text(data.portfoliosubtext, 'Explore our interior design and architecture portfolio by sector.'),
     sectorsList, heroImage: mediaUrl(data.heroImage) || FALLBACK_HERO,
   }
-  return <ProjectsClient projects={projects} pageContent={pageContent} cmsAvailable={projectData.available} {...siteSettings} />
+  return <ProjectsClient projects={projects} pageContent={pageContent} cmsAvailable={projectData.available} portfolioPreview={preview} {...siteSettings} />
 }

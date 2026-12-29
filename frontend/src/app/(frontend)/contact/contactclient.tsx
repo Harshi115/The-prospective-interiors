@@ -35,7 +35,7 @@ interface ContactPageContent {
   studioImageCaption?: string
 }
 
-export default function ContactClient({ pageContent, logoUrl, logoAlt }: { pageContent?: ContactPageContent; logoUrl?: string; logoAlt?: string } = {}) {
+export default function ContactClient({ pageContent, logoUrl, logoAlt, acceptingInquiries = false }: { pageContent?: ContactPageContent; logoUrl?: string; logoAlt?: string; acceptingInquiries?: boolean } = {}) {
   const pc = pageContent || {}
   
   const heroLabel = pc.heroLabel || ''
@@ -261,7 +261,8 @@ export default function ContactClient({ pageContent, logoUrl, logoAlt }: { pageC
                       <h3 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.6rem', fontWeight: 400, color: t.ink, marginBottom: 6 }}>Project Enquiry</h3>
                       <p style={{ fontSize: 14, color: t.muted }}>Fill in your details and we will be in touch.</p>
                     </div>
-                    <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 26 }}>
+                    {!acceptingInquiries && <p role="status" style={{ padding: 16, marginBottom: 20, borderRadius: 8, background: t.subtle, color: t.ink, lineHeight: 1.6 }}>Portfolio demo — enquiry submissions are disabled until the live CMS is connected. Please do not enter personal details.</p>}
+                    <form onSubmit={e => { if (!acceptingInquiries) { e.preventDefault(); return }; void submit(e) }}><fieldset disabled={!acceptingInquiries} style={{ display: 'flex', flexDirection: 'column', gap: 26, border: 0, padding: 0, margin: 0, minWidth: 0 }}>
 
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
                         <div>
@@ -300,9 +301,9 @@ export default function ContactClient({ pageContent, logoUrl, logoAlt }: { pageC
                       </button>
 
                       <p style={{ fontSize: 12, color: t.muted, textAlign: 'center', lineHeight: 1.7 }}>
-                        We typically respond within one working day
+                        {acceptingInquiries ? 'We typically respond within one working day' : 'Demo only — no submission will be sent'}
                       </p>
-                    </form>
+                    </fieldset></form>
                   </>
                 )}
               </div>

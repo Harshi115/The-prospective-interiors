@@ -12,7 +12,7 @@ interface Stat { label: string; value: string }
 interface Project { id: string; title: string; slug: string; location: string; year: number | null; sector: string; client: string; heroImage: string; description: string }
 interface GalleryItem { src: string }
 interface JourneyStep { step: string; desc: string }
-interface HomeData { logoUrl?: string; logoAlt?: string; heroHeadline: string; heroSubtext: string; philosophyText: string; heroImage: string; heroImages?: string[]; stats: Stat[]; services: any[]; team: any[]; projects: Project[]; gallery?: GalleryItem[]; heroTagline?: string; ctaLabel?: string; ctaHeading?: string; ctaImage?: string; testimonialImage?: string; testimonialQuote?: string; testimonialAuthor?: string; journeyLabel?: string; journeyHeading?: string; journeySubtext?: string; journeySteps?: JourneyStep[]; journeyImage?: string }
+interface HomeData { portfolioPreview?: boolean; logoUrl?: string; logoAlt?: string; heroHeadline: string; heroSubtext: string; philosophyText: string; heroImage: string; heroImages?: string[]; stats: Stat[]; services: any[]; team: any[]; projects: Project[]; gallery?: GalleryItem[]; heroTagline?: string; ctaLabel?: string; ctaHeading?: string; ctaImage?: string; testimonialImage?: string; testimonialQuote?: string; testimonialAuthor?: string; journeyLabel?: string; journeyHeading?: string; journeySubtext?: string; journeySteps?: JourneyStep[]; journeyImage?: string }
 
 
 
@@ -266,9 +266,9 @@ export default function HomeClient({ data }: { data: HomeData }) {
             <FadeIn>
               <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 60, flexWrap: 'wrap', gap: 24 }}>
                 <div>
-                  <p style={{ fontSize: 11, letterSpacing: '.22em', textTransform: 'uppercase', color: GOLD, marginBottom: 12, fontWeight: 600 }}>— Featured Work —</p>
-                  <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 'clamp(2.4rem,4vw,3.8rem)', fontWeight: 400, color: t.ink, lineHeight: 1.1 }}>Spaces We&apos;re Proud Of</h2>
-                  <p style={{ fontSize: 13.5, color: t.muted, maxWidth: 460, lineHeight: 1.7, marginTop: 14 }}>A curated look at our portfolio — favourites pulled from 200+ projects across residential, hospitality and retail sectors.</p>
+                  <p style={{ fontSize: 11, letterSpacing: '.22em', textTransform: 'uppercase', color: GOLD, marginBottom: 12, fontWeight: 600 }}>{data.portfolioPreview ? '— Design Studies —' : '— Featured Work —'}</p>
+                  <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 'clamp(2.4rem,4vw,3.8rem)', fontWeight: 400, color: t.ink, lineHeight: 1.1 }}>{data.portfolioPreview ? 'Explore Design Studies' : "Spaces We're Proud Of"}</h2>
+                  <p style={{ fontSize: 13.5, color: t.muted, maxWidth: 460, lineHeight: 1.7, marginTop: 14 }}>{data.portfolioPreview ? 'A sample portfolio showcasing existing architecture and interior visualization assets. Published client projects will appear once the CMS is connected.' : 'Explore selected projects across our design sectors.'}</p>
                 </div>
                 <Link href="/projects" style={{ fontSize: 13, fontWeight: 600, color: GOLD, borderBottom: `1px solid ${GOLD}50`, paddingBottom: 3, whiteSpace: 'nowrap' }}>View All Projects →</Link>
               </div>

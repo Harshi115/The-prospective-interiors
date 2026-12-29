@@ -43,7 +43,9 @@ The frontend runs on port 3000 and Strapi on port 1337 by default. Configure the
 
 **Production frontend:** [the-prospective-interiors-ip71.vercel.app](https://the-prospective-interiors-ip71.vercel.app/).
 
-The Next.js frontend is deployed. Live portfolio content and form delivery depend on the configured Strapi service; verify the CMS connection and content before considering the site fully operational.
+The frontend defaults to a **portfolio preview** in production, with clearly labelled design studies and images selected from existing repository assets. No client names, completion dates or project claims are invented; inquiry and careers forms are disabled in preview to avoid collecting personal data.
+
+When a persistent Strapi host and database are ready, set server-side `CMS_MODE=live`, then configure the HTTPS CMS URL, token, published entries and private media storage. Live CMS records automatically replace the sample portfolio. In local development the CMS runs by default (`CMS_MODE=demo` enables preview).
 
 ## Testing
 

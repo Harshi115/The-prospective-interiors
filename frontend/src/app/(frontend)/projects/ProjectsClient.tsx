@@ -21,7 +21,7 @@ function FadeIn({ children, delay = 0, style = {} }: { children: React.ReactNode
   return <div ref={ref} style={{ opacity: vis ? 1 : 0, transform: vis ? 'none' : 'translateY(24px)', transition: `opacity .8s ease ${delay}s, transform .8s ease ${delay}s`, ...style }}>{children}</div>
 }
 
-export default function ProjectsClient({ projects: initialProjects, pageContent, logoUrl, logoAlt, cmsAvailable = true }: { projects: Project[]; cmsAvailable?: boolean; pageContent?: { portfolioLabel?: string; portfolioHeading?: string; portfolioSubtext?: string; sectorsList?: string[]; heroImage?: string }; logoUrl?: string; logoAlt?: string }) {
+export default function ProjectsClient({ projects: initialProjects, pageContent, logoUrl, logoAlt, cmsAvailable = true, portfolioPreview = false }: { projects: Project[]; cmsAvailable?: boolean; portfolioPreview?: boolean; pageContent?: { portfolioLabel?: string; portfolioHeading?: string; portfolioSubtext?: string; sectorsList?: string[]; heroImage?: string }; logoUrl?: string; logoAlt?: string }) {
   const portfolioLabel = pageContent?.portfolioLabel
   const portfolioHeading = pageContent?.portfolioHeading
   const portfolioSubtext = pageContent?.portfolioSubtext
@@ -172,10 +172,11 @@ export default function ProjectsClient({ projects: initialProjects, pageContent,
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
             <input type="search" aria-label="Search projects" placeholder="Search projects…" value={search} onChange={e => {setSearch(e.target.value); setPage(1)}} style={{ padding: '10px 12px', border: `1px solid ${t.border}`, borderRadius: 6, background: t.surface, color: t.ink, maxWidth: '100%' }}/>
             {(search || sector !== 'All') && <button type="button" onClick={() => {setSearch(''); setSector('All'); setPage(1)}} className="filt">Reset</button>}
-            <span style={{ fontSize: 13, color: t.muted }}>{filtered.length} project{filtered.length !== 1 ? 's' : ''}</span>
+            <span style={{ fontSize: 13, color: t.muted }}>{filtered.length} {portfolioPreview ? (filtered.length === 1 ? 'design study' : 'design studies') : (filtered.length === 1 ? 'project' : 'projects')}</span>
           </div>
         </div>
 
+        {portfolioPreview && <div className="pad" role="note" style={{padding: '20px 72px 0', color: t.muted, fontSize: 13}}>Portfolio preview · These design studies use existing visual assets. Published CMS projects will replace them when the backend is connected.</div>}
         {/* GRID — bigger cards, name only on hover */}
         <section className="pad" style={{ padding: '48px 72px 80px' }}>
           {loading ? (
